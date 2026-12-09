@@ -27,20 +27,22 @@
                 </svg>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <select name="period" onchange="this.form.submit()" class="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-700 focus:outline-hidden">
+            <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
+                <select name="period" onchange="this.form.submit()" class="w-full sm:w-auto text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-gray-700 focus:outline-hidden">
                     <option value="all" {{ $period === 'all' ? 'selected' : '' }}>Semua Log Tersedia</option>
                     <option value="today" {{ $period === 'today' ? 'selected' : '' }}>Hari Ini</option>
                     <option value="7d" {{ $period === '7d' ? 'selected' : '' }}>7 Hari Terakhir</option>
                 </select>
 
-                <input type="date" name="start_date" value="{{ $startDate }}" title="Dari tanggal"
-                       class="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-700 focus:outline-hidden">
-                <span class="text-xs text-gray-400">s/d</span>
-                <input type="date" name="end_date" value="{{ $endDate }}" title="Sampai tanggal"
-                       class="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-700 focus:outline-hidden">
+                <div class="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2">
+                    <input type="date" name="start_date" value="{{ $startDate }}" title="Dari tanggal"
+                           class="w-full sm:w-auto text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-gray-700 focus:outline-hidden">
+                    <span class="text-xs text-gray-400 text-center">s/d</span>
+                    <input type="date" name="end_date" value="{{ $endDate }}" title="Sampai tanggal"
+                           class="w-full sm:w-auto text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-gray-700 focus:outline-hidden">
+                </div>
 
-                <button type="submit" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded-xl text-gray-800 transition">
+                <button type="submit" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded-xl text-gray-800 transition">
                     Terapkan
                 </button>
             </div>
@@ -177,7 +179,34 @@
                 Sumber: {{ collect($logFiles)->where('readable', true)->count() }}/{{ count($logFiles) }} file log aktif
             </span>
         </div>
-        <div class="overflow-x-auto">
+        {{-- Mobile Card List --}}
+        <div class="md:hidden divide-y divide-gray-100">
+            @forelse($recentLogs as $log)
+            <div class="p-4 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono font-bold text-gray-900">{{ $log['ip'] }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $log['status'] >= 400 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700' }}">
+                        {{ $log['status'] }}
+                    </span>
+                </div>
+                <div class="font-mono text-gray-800 break-all">
+                    <span class="font-bold text-gray-500 mr-1">{{ $log['method'] }}</span>{{ $log['path'] }}
+                </div>
+                <div class="flex items-center justify-between gap-2 text-[11px] text-gray-500">
+                    <span>{{ $log['device'] }} · {{ $log['browser'] }}</span>
+                    <span>{{ $log['time_formatted'] }}</span>
+                </div>
+                @if($log['referrer'] !== 'Direct')
+                <div class="text-[11px] text-gray-400 truncate">Ref: {{ $log['referrer'] }}</div>
+                @endif
+            </div>
+            @empty
+            <div class="py-8 text-center text-xs text-gray-400">Tidak ada data log yang cocok dengan filter.</div>
+            @endforelse
+        </div>
+
+        {{-- Desktop Table --}}
+        <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-200 text-[10px] font-bold uppercase tracking-wider text-gray-500">
