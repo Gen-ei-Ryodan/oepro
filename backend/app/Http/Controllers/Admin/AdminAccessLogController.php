@@ -16,23 +16,26 @@ class AdminAccessLogController extends Controller
 
     public function index(Request $request)
     {
-        $period = $request->get('period', 'all'); // today, 7d, all
-        $botFilter = $request->get('bot', 'exclude'); // exclude, include, only
+        $period = $request->get('period', 'all'); // today, 7d, all, custom
+        $startDate = trim((string) $request->get('start_date', ''));
+        $endDate = trim((string) $request->get('end_date', ''));
         $query = trim((string) $request->get('q', ''));
 
-        $parsed = $this->parseLogs($period, $botFilter, $query);
+        $parsed = $this->parseLogs($period, $startDate, $endDate, $query);
 
         return view('admin.logs.index', [
             'stats' => $parsed['stats'],
             'topPages' => $parsed['top_pages'],
             'topReferrers' => $parsed['top_referrers'],
+            'topIps' => $parsed['top_ips'],
             'devices' => $parsed['devices'],
             'browsers' => $parsed['browsers'],
             'dailyHits' => $parsed['daily_hits'],
             'recentLogs' => array_slice($parsed['entries'], 0, 100),
             'logFiles' => $parsed['files'],
             'period' => $period,
-            'botFilter' => $botFilter,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
             'query' => $query,
         ]);
     }
@@ -40,15 +43,16 @@ class AdminAccessLogController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $period = $request->get('period', 'all');
-        $botFilter = $request->get('bot', 'exclude');
+        $startDate = trim((string) $request->get('start_date', ''));
+        $endDate = trim((string) $request->get('end_date', ''));
         $query = trim((string) $request->get('q', ''));
 
-        $parsed = $this->parseLogs($period, $botFilter, $query);
+        $parsed = $this->parseLogs($period, $startDate, $endDate, $query);
         $filename = 'oepro-access-logs-' . now()->format('Y-m-d_His') . '.csv';
 
         return response()->streamDownload(function () use ($parsed) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Waktu', 'IP', 'Method', 'Path', 'Status', 'Bytes', 'Device', 'Browser', 'Bot', 'Referrer', 'User Agent']);
+            fputcsv($handle, ['Waktu', 'IP', 'Method', 'Path', 'Status', 'Bytes', 'Device', 'Browser', 'Referrer', 'User Agent']);
 
             foreach ($parsed['entries'] as $row) {
                 fputcsv($handle, [
@@ -60,7 +64,6 @@ class AdminAccessLogController extends Controller
                     $row['bytes'],
                     $row['device'],
                     $row['browser'],
-                    $row['is_bot'] ? 'Ya' : 'Tidak',
                     $row['referrer'],
                     $row['user_agent'],
                 ]);
@@ -82,17 +85,25 @@ class AdminAccessLogController extends Controller
         return self::DEFAULT_LOG_PATHS;
     }
 
-    private function parseLogs(string $period, string $botFilter, string $query): array
+    private function parseLogs(string $period, string $startDate, string $endDate, string $query): array
     {
         $paths = $this->getLogPaths();
         $entries = [];
         $filesInfo = [];
 
-        $cutoff = match ($period) {
-            'today' => Carbon::today(),
-            '7d' => Carbon::now()->subDays(7)->startOfDay(),
-            default => null,
-        };
+        $rangeStart = null;
+        $rangeEnd = null;
+
+        if ($startDate !== '' || $endDate !== '') {
+            $rangeStart = $startDate !== '' ? Carbon::parse($startDate)->startOfDay() : null;
+            $rangeEnd = $endDate !== '' ? Carbon::parse($endDate)->endOfDay() : null;
+        } else {
+            $rangeStart = match ($period) {
+                'today' => Carbon::today(),
+                '7d' => Carbon::now()->subDays(7)->startOfDay(),
+                default => null,
+            };
+        }
 
         $pattern = '/^(\S+) \S+ \S+ \[([^\]]+)\] "(\S+) ([^"]*) [^"]*" (\d{3}) (\S+) "([^"]*)" "([^"]*)"/';
 
@@ -127,15 +138,10 @@ class AdminAccessLogController extends Controller
                     continue;
                 }
 
-                if ($cutoff && $dt->lt($cutoff)) {
+                if ($rangeStart && $dt->lt($rangeStart)) {
                     continue;
                 }
-
-                $isBot = $this->isBot($ua);
-                if ($botFilter === 'exclude' && $isBot) {
-                    continue;
-                }
-                if ($botFilter === 'only' && !$isBot) {
+                if ($rangeEnd && $dt->gt($rangeEnd)) {
                     continue;
                 }
 
@@ -148,8 +154,8 @@ class AdminAccessLogController extends Controller
                     }
                 }
 
-                $device = $isBot ? 'Bot' : $this->detectDevice($ua);
-                $browser = $isBot ? 'Bot/Crawler' : $this->detectBrowser($ua);
+                $device = $this->detectDevice($ua);
+                $browser = $this->detectBrowser($ua);
 
                 $entries[] = [
                     'timestamp' => $dt->timestamp,
@@ -164,7 +170,6 @@ class AdminAccessLogController extends Controller
                     'user_agent' => $ua,
                     'device' => $device,
                     'browser' => $browser,
-                    'is_bot' => $isBot,
                 ];
             }
         }
@@ -175,12 +180,12 @@ class AdminAccessLogController extends Controller
         $uniqueIps = [];
         $pages = [];
         $referrers = [];
-        $devices = ['Desktop' => 0, 'Mobile' => 0, 'Bot' => 0];
+        $devices = ['Desktop' => 0, 'Mobile' => 0];
         $browsers = [];
         $dailyHits = [];
 
         foreach ($entries as $entry) {
-            $uniqueIps[$entry['ip']] = true;
+            $uniqueIps[$entry['ip']] = ($uniqueIps[$entry['ip']] ?? 0) + 1;
 
             if (!$this->isStaticAsset($entry['path'])) {
                 $pages[$entry['path']] = ($pages[$entry['path']] ?? 0) + 1;
@@ -196,6 +201,7 @@ class AdminAccessLogController extends Controller
             $dailyHits[$entry['date']] = ($dailyHits[$entry['date']] ?? 0) + 1;
         }
 
+        arsort($uniqueIps);
         arsort($pages);
         arsort($referrers);
         arsort($browsers);
@@ -213,6 +219,7 @@ class AdminAccessLogController extends Controller
             ],
             'top_pages' => array_slice($pages, 0, 10, true),
             'top_referrers' => array_slice($referrers, 0, 10, true),
+            'top_ips' => array_slice($uniqueIps, 0, 10, true),
             'devices' => $devices,
             'browsers' => array_slice($browsers, 0, 8, true),
             'daily_hits' => $dailyHits,

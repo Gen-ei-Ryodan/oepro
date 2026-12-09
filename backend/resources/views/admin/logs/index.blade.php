@@ -4,7 +4,7 @@
 @section('page-title', 'Analisa Log Kunjungan (Real-time)')
 
 @section('header-actions')
-<a href="{{ route('admin.log.export', request()->only(['period', 'bot', 'q'])) }}"
+<a href="{{ route('admin.log.export', request()->only(['period', 'start_date', 'end_date', 'q'])) }}"
    class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-dark text-white text-xs font-bold rounded-xl transition shadow-xs">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
@@ -34,11 +34,11 @@
                     <option value="7d" {{ $period === '7d' ? 'selected' : '' }}>7 Hari Terakhir</option>
                 </select>
 
-                <select name="bot" onchange="this.form.submit()" class="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-700 focus:outline-hidden">
-                    <option value="exclude" {{ $botFilter === 'exclude' ? 'selected' : '' }}>Tanpa Bot</option>
-                    <option value="include" {{ $botFilter === 'include' ? 'selected' : '' }}>Termasuk Bot</option>
-                    <option value="only" {{ $botFilter === 'only' ? 'selected' : '' }}>Hanya Bot</option>
-                </select>
+                <input type="date" name="start_date" value="{{ $startDate }}" title="Dari tanggal"
+                       class="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-700 focus:outline-hidden">
+                <span class="text-xs text-gray-400">s/d</span>
+                <input type="date" name="end_date" value="{{ $endDate }}" title="Sampai tanggal"
+                       class="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-700 focus:outline-hidden">
 
                 <button type="submit" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded-xl text-gray-800 transition">
                     Terapkan
@@ -69,8 +69,8 @@
         </div>
     </div>
 
-    {{-- Top Pages & Top Referrers --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    {{-- Top Pages, Top Referrers & Top Unique IPs --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-100 font-bold text-xs uppercase tracking-wider text-gray-600">
                 Top Halaman Dikunjungi
@@ -99,6 +99,22 @@
                 </div>
                 @empty
                 <div class="px-5 py-6 text-center text-xs text-gray-400">Belum ada referrer eksternal.</div>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-100 font-bold text-xs uppercase tracking-wider text-gray-600">
+                Top IP Unik
+            </div>
+            <div class="divide-y divide-gray-100">
+                @forelse($topIps as $ip => $count)
+                <div class="px-5 py-3 flex items-center justify-between gap-4 text-xs">
+                    <span class="font-mono text-gray-800 truncate">{{ $ip }}</span>
+                    <span class="font-bold text-gray-900 shrink-0">{{ number_format($count) }} hits</span>
+                </div>
+                @empty
+                <div class="px-5 py-6 text-center text-xs text-gray-400">Belum ada data IP.</div>
                 @endforelse
             </div>
         </div>
