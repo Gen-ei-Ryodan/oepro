@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminProductController;
 use App\Http\Controllers\Admin\AdminCategoryController;
 use App\Http\Controllers\Admin\AdminBannerController;
+use App\Http\Controllers\Admin\AdminAccessLogController;
 
 // ============================================================
 // PUBLIC BUYER ROUTES
@@ -56,4 +57,8 @@ Route::prefix('admin')->middleware('auth.admin')->name('admin.')->group(function
     Route::post('/banner', [AdminBannerController::class, 'store'])->name('banner.store');
     Route::match(['put', 'post'], '/banner/{id}', [AdminBannerController::class, 'update'])->name('banner.update');
     Route::delete('/banner/{id}', [AdminBannerController::class, 'destroy'])->name('banner.destroy');
+
+    // Analisa Log Kunjungan
+    Route::get('/log', [AdminAccessLogController::class, 'index'])->name('log.index');
+    Route::get('/log/export', [AdminAccessLogController::class, 'exportCsv'])->name('log.export');
 });
