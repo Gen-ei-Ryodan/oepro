@@ -5,11 +5,12 @@
 
 @section('header-actions')
 <a href="{{ route('admin.log.export', request()->only(['period', 'start_date', 'end_date', 'q'])) }}"
-   class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-dark text-white text-xs font-bold rounded-xl transition shadow-xs">
-    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+   class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-primary hover:bg-dark text-white text-xs font-bold rounded-xl transition shadow-xs whitespace-nowrap">
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
     </svg>
-    <span>Export CSV</span>
+    <span class="hidden sm:inline">Export CSV</span>
+    <span class="sm:hidden">CSV</span>
 </a>
 @endsection
 
@@ -34,12 +35,12 @@
                     <option value="7d" {{ $period === '7d' ? 'selected' : '' }}>7 Hari Terakhir</option>
                 </select>
 
-                <div class="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2">
+                <div class="grid grid-cols-1 sm:flex items-center gap-2 min-w-0">
                     <input type="date" name="start_date" value="{{ $startDate }}" title="Dari tanggal"
-                           class="w-full sm:w-auto text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-gray-700 focus:outline-hidden">
-                    <span class="text-xs text-gray-400 text-center">s/d</span>
+                           class="w-full min-w-0 sm:w-auto text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-gray-700 focus:outline-hidden">
+                    <span class="hidden sm:inline text-xs text-gray-400">s/d</span>
                     <input type="date" name="end_date" value="{{ $endDate }}" title="Sampai tanggal"
-                           class="w-full sm:w-auto text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-gray-700 focus:outline-hidden">
+                           class="w-full min-w-0 sm:w-auto text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-gray-700 focus:outline-hidden">
                 </div>
 
                 <button type="submit" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-gray-100 hover:bg-gray-200 text-xs font-bold rounded-xl text-gray-800 transition">

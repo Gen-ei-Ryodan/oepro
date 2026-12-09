@@ -37,21 +37,34 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     @stack('styles')
 </head>
-<body class="bg-[#F8F9FA] text-gray-900 font-sans antialiased flex h-screen overflow-hidden">
+<body x-data="{ sidebarOpen: false }" class="bg-[#F8F9FA] text-gray-900 font-sans antialiased flex h-screen overflow-hidden">
+
+    {{-- MOBILE OVERLAY --}}
+    <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false"
+         class="fixed inset-0 z-40 bg-black/50 backdrop-blur-2xs lg:hidden"
+         x-transition.opacity></div>
 
     {{-- SIDEBAR --}}
-    <aside class="w-64 bg-primary text-white flex flex-col shrink-0 border-r border-white/5">
+    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+           class="fixed inset-y-0 left-0 z-50 w-64 bg-primary text-white flex flex-col shrink-0 border-r border-white/5 transition-transform duration-200 ease-out lg:static lg:translate-x-0">
         {{-- Brand --}}
-        <div class="h-20 px-6 flex items-center justify-between border-b border-white/10">
+        <div class="h-16 sm:h-20 px-6 flex items-center justify-between border-b border-white/10">
             <div class="flex items-center gap-2">
                 <span class="text-2xl font-black tracking-tighter text-white">OEPRO</span>
                 <span class="text-[9px] uppercase tracking-widest font-extrabold text-sage bg-white/10 px-1.5 py-0.5 rounded">Admin</span>
             </div>
-            <a href="{{ url('/') }}" target="_blank" title="Lihat Website" class="text-sage hover:text-white transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                </svg>
-            </a>
+            <div class="flex items-center gap-2">
+                <a href="{{ url('/') }}" target="_blank" title="Lihat Website" class="p-1.5 text-sage hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    </svg>
+                </a>
+                <button type="button" @click="sidebarOpen = false" class="p-1.5 text-sage hover:text-white lg:hidden" aria-label="Tutup menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         {{-- Nav Links --}}
@@ -108,16 +121,25 @@
 
     {{-- MAIN CONTENT AREA --}}
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <header class="h-20 bg-white border-b border-gray-200 px-6 sm:px-8 flex items-center justify-between shrink-0">
-            <h1 class="text-lg font-black text-gray-900 tracking-tight">
-                @yield('page-title', 'Dashboard')
-            </h1>
-            <div>
+        <header class="min-h-16 sm:h-20 bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3 sm:py-0 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" @click="sidebarOpen = true"
+                        class="lg:hidden p-2 -ml-1 rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition shrink-0"
+                        aria-label="Buka menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <h1 class="text-sm sm:text-lg font-black text-gray-900 tracking-tight truncate">
+                    @yield('page-title', 'Dashboard')
+                </h1>
+            </div>
+            <div class="shrink-0">
                 @yield('header-actions')
             </div>
         </header>
 
-        <main class="p-6 sm:p-8 space-y-6">
+        <main class="p-4 sm:p-6 lg:p-8 space-y-6">
             {{-- Flash Messages --}}
             @if(session('success'))
             <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-xl flex items-center gap-2">
